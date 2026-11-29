@@ -104,11 +104,16 @@ verifica(x.r?.rows[0]?.created_by === U.op1, 'created_by non modificabile')
 x = await come('op1', `update note set destinatario_id = null where id = $1 returning destinatario_id`, [nota.id])
 verifica(x.r?.rows[0] && x.r.rows[0].destinatario_id === null, 'autore torna a "Nessun destinatario"')
 
-// --- nota con autore_id = op2 creata da op1: anche op2 è autore
-x = await come('op1', `insert into note (autore_id, testo) values ($1, 'per conto di op2') returning id`, [O.op2])
+// --- operatore della nota = utente collegato (non si sceglie e non si cambia)
+x = await come('op1', `insert into note (autore_id, testo) values ($1, 'per conto di op2') returning id, autore_id`, [O.op2])
 const nota3 = x.r?.rows[0].id
+verifica(x.r?.rows[0]?.autore_id === O.op1, 'nuova nota: operatore = utente collegato (valore del client ignorato)')
 x = await come('op2', `update note set testo = 'modificata da op2' where id = $1`, [nota3])
-verifica(x.r?.affectedRows === 1, 'operatore indicato come autore modifica la nota')
+verifica(!!x.e, 'operatore indicato (ignorato) NON modifica la nota altrui')
+x = await come('op1', `update note set autore_id = $2 where id = $1 returning autore_id`, [nota3, O.op2])
+verifica(x.r?.rows[0]?.autore_id === O.op1, 'autore NON cambia l\'operatore della nota')
+x = await come('admin', `update note set autore_id = $2 where id = $1 returning autore_id`, [nota3, O.op2])
+verifica(x.r?.rows[0]?.autore_id === O.op1, 'admin NON cambia l\'operatore della nota')
 
 // --- admin modifica nota altrui
 x = await come('admin', `update note set rif_bancale = 'BANC-1' where id = $1`, [nota.id])

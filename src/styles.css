@@ -827,3 +827,10 @@ textarea { font: inherit; }
 /* ---------- Nuovo commento: autore fisso ---------- */
 .commento-autore { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--testo-tenue); font-size: 14px; }
 .commento-autore strong { color: inherit; color: #1c1f24; }
+
+/* ---------- Nuova nota: operatore fisso ---------- */
+.operatore-fisso {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  padding: 12px; border: 1px solid var(--bordo); border-radius: 10px;
+  background: var(--sfondo); font-weight: 600;
+}

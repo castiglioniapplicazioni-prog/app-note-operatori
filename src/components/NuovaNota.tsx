@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { dataBreve, oggi } from '../format'
-import { ricordaOperatore, ultimoOperatore } from '../preferenze'
 import { caricaAllegato, creaNota, type FileDaCaricare } from '../supabase'
 import type { Liste, Nota, Operatore } from '../types'
 import Allegati, { type VoceAllegato } from './Allegati'
 import CampoCodice from './CampoCodice'
+import Icona from './Icone'
 import { SceltaOperatore } from './Scelte'
 
 interface Props {
@@ -23,8 +23,6 @@ interface FileLocale extends FileDaCaricare {
 // Nuova nota (SPEC 5.4)
 export default function NuovaNota({ io, liste, onChiudi, onSalvata }: Props) {
   const attivi = liste.operatori.filter((o) => o.attivo)
-  const preselezionato = attivi.some((o) => o.id === io.id) ? io.id : (ultimoOperatore() ?? '')
-  const [autore, setAutore] = useState(attivi.some((o) => o.id === preselezionato) ? preselezionato : '')
   const [destinatario, setDestinatario] = useState('')
   const [commessa, setCommessa] = useState('')
   const [bancale, setBancale] = useState('')
@@ -65,7 +63,6 @@ export default function NuovaNota({ io, liste, onChiudi, onSalvata }: Props) {
   async function salva(e: FormEvent) {
     e.preventDefault()
     setErrore(null)
-    if (!autore) return setErrore("Scegli l'operatore.")
     if (!destinatario && !commessa.trim() && !bancale.trim() && !azione && !testo.trim() && !file.length) {
       return setErrore('Compila almeno un altro campo oltre all\'operatore.')
     }
@@ -73,14 +70,13 @@ export default function NuovaNota({ io, liste, onChiudi, onSalvata }: Props) {
     let nota: Nota
     try {
       nota = await creaNota({
-        autore_id: autore,
+        autore_id: io.id, // sempre chi ha fatto l'accesso (lo impone anche il database)
         destinatario_id: destinatario || null,
         rif_commessa: commessa.trim(),
         rif_bancale: bancale.trim(),
         azione_id: azione || null,
         testo: testo.trim(),
       })
-      ricordaOperatore(autore)
     } catch (err) {
       setErrore((err as Error).message)
       setAttesa(null)
@@ -111,10 +107,12 @@ export default function NuovaNota({ io, liste, onChiudi, onSalvata }: Props) {
         <span className="data-testata">{dataBreve(oggi())}</span>
       </div>
       <form className="foglio-corpo modulo" onSubmit={salva}>
-        <label>
-          Operatore *
-          <SceltaOperatore operatori={attivi} valore={autore} onCambia={setAutore} vuota="Scegli operatore" />
-        </label>
+        <div className="campo">
+          <span className="etichetta">Operatore</span>
+          <p className="operatore-fisso">
+            <Icona nome="persona" dimensione={18} /> {io.nome}
+          </p>
+        </div>
         <label>
           Destinatario
           <SceltaOperatore operatori={attivi} valore={destinatario} onCambia={setDestinatario} vuota="Nessun destinatario" vuotaSelezionabile />
