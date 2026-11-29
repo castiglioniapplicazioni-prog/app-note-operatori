@@ -823,3 +823,7 @@ textarea { font: inherit; }
 
 /* ---------- Lettura dal vivo: pulsante "Leggi codice" ---------- */
 .scanner-leggi { position: relative; width: min(360px, 100%); margin-bottom: 8px; }
+
+/* ---------- Nuovo commento: autore fisso ---------- */
+.commento-autore { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--testo-tenue); font-size: 14px; }
+.commento-autore strong { color: inherit; color: #1c1f24; }

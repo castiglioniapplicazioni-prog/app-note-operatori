@@ -141,6 +141,8 @@ x = await come('op2', `insert into commenti (nota_id, operatore_id, testo) value
 verifica(x.r?.rows[0]?.created_by === U.op2, 'operatore commenta')
 x = await come('op2', `insert into commenti (nota_id, operatore_id, testo) values ($1, $2, '   ')`, [nota.id, O.op2])
 verifica(!!x.e, 'commento vuoto rifiutato')
+x = await come('op2', `insert into commenti (nota_id, operatore_id, testo) values ($1, $2, 'a nome di altri') returning operatore_id`, [nota.id, O.op1])
+verifica(x.r?.rows[0]?.operatore_id === O.op2, 'commento: operatore = utente collegato (valore del client ignorato)')
 x = await come('op1', `delete from commenti`)
 verifica(x.r?.affectedRows === 0, 'operatore NON elimina commenti')
 

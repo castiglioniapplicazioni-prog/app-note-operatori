@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { dataBreve, dataOra } from '../format'
 import { puoModificare } from '../permessi'
-import { ricordaOperatore, ultimoOperatore } from '../preferenze'
 import { nomeOperatore } from '../ricerca'
 import {
   aggiornaNota,
@@ -286,9 +285,6 @@ function Commenti({
   liste: Liste
   onInviato: () => void
 }) {
-  const attivi = liste.operatori.filter((o) => o.attivo)
-  const iniziale = attivi.some((o) => o.id === io.id) ? io.id : (ultimoOperatore() ?? '')
-  const [operatore, setOperatore] = useState(attivi.some((o) => o.id === iniziale) ? iniziale : '')
   const [testo, setTesto] = useState('')
   const [errore, setErrore] = useState<string | null>(null)
   const [invio, setInvio] = useState(false)
@@ -296,12 +292,11 @@ function Commenti({
   async function invia(e: FormEvent) {
     e.preventDefault()
     setErrore(null)
-    if (!operatore) return setErrore("Scegli l'operatore.")
     if (!testo.trim()) return setErrore('Scrivi il commento.')
     setInvio(true)
     try {
-      await aggiungiCommento(nota.id, operatore, testo.trim())
-      ricordaOperatore(operatore)
+      // l'operatore è sempre chi ha fatto l'accesso (lo impone anche il database)
+      await aggiungiCommento(nota.id, io.id, testo.trim())
       setTesto('')
       onInviato()
     } catch (err) {
@@ -327,7 +322,9 @@ function Commenti({
         ))}
       </ul>
       <form className="modulo scheda nuovo-commento" onSubmit={invia}>
-        <SceltaOperatore operatori={attivi} valore={operatore} onCambia={setOperatore} vuota="Scegli operatore" />
+        <p className="commento-autore">
+          <Icona nome="persona" dimensione={16} /> Commento di <strong>{io.nome}</strong>
+        </p>
         <textarea rows={2} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Scrivi un commento…" />
         {errore && <p className="errore">{errore}</p>}
         <button className="pulsante primario" disabled={invio}>
