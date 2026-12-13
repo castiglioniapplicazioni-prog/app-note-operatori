@@ -834,3 +834,6 @@ textarea { font: inherit; }
   padding: 12px; border: 1px solid var(--bordo); border-radius: 10px;
   background: var(--sfondo); font-weight: 600;
 }
+
+/* ---------- Utente in sola lettura ---------- */
+.stato-sola-lettura { background: #f3e5f5; color: #6a1b9a; }

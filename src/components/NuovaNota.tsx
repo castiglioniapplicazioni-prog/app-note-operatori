@@ -115,7 +115,7 @@ export default function NuovaNota({ io, liste, onChiudi, onSalvata }: Props) {
         </div>
         <label>
           Destinatario
-          <SceltaOperatore operatori={attivi} valore={destinatario} onCambia={setDestinatario} vuota="Nessun destinatario" vuotaSelezionabile />
+          <SceltaOperatore operatori={attivi.filter((o) => !o.sola_lettura)} valore={destinatario} onCambia={setDestinatario} vuota="Nessun destinatario" vuotaSelezionabile />
         </label>
         <CampoCodice etichetta="Rif Commessa" valore={commessa} onCambia={setCommessa} togliInizio={3} togliFine={3} />
         <CampoCodice etichetta="Rif Bancale" valore={bancale} onCambia={setBancale} togliInizio={3} />

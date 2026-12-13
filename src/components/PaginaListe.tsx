@@ -43,6 +43,7 @@ export default function PaginaListe({ io, liste, onCambiate, onMessaggio }: Prop
               <span className="riga-titolo">
                 <strong>{o.nome}</strong>
                 {o.is_admin && <span className="stato stato-admin">Admin</span>}
+                {o.sola_lettura && <span className="stato stato-sola-lettura">Sola lettura</span>}
                 {!o.attivo && <span className="stato stato-disattivato">Disattivato</span>}
                 {o.attivo && !o.auth_user_id && o.telefono && <span className="stato stato-in-attesa">Mai entrato</span>}
               </span>
@@ -122,6 +123,7 @@ function ModuloOperatore({
     email: operatore?.email ?? '',
     telefono: operatore?.telefono ?? '',
     is_admin: operatore?.is_admin ?? false,
+    sola_lettura: operatore?.sola_lettura ?? false,
     attivo: operatore?.attivo ?? true,
   })
   const [errore, setErrore] = useState<string | null>(null)
@@ -186,10 +188,19 @@ function ModuloOperatore({
           />
         </label>
         {entrato && <p className="nota-campo">Ha già fatto l'accesso: per cambiare il telefono usa prima "Reimposta accesso".</p>}
-        <label className="spunta">
-          <input type="checkbox" checked={dati.is_admin} onChange={(e) => cambia('is_admin', e.target.checked)} disabled={sonoIo} />
-          Amministratore (modifica le liste e tutte le note)
+        <label>
+          Tipo di utente
+          <select
+            value={dati.is_admin ? 'admin' : dati.sola_lettura ? 'lettura' : 'operatore'}
+            onChange={(e) => setDati((d) => ({ ...d, is_admin: e.target.value === 'admin', sola_lettura: e.target.value === 'lettura' }))}
+            disabled={sonoIo}
+          >
+            <option value="operatore">Operatore — crea, commenta e chiude le note</option>
+            <option value="lettura">Sola lettura — vede le note ma non le modifica</option>
+            <option value="admin">Amministratore — modifica le liste e tutte le note</option>
+          </select>
         </label>
+        {sonoIo && <p className="nota-campo">Non puoi cambiare il tuo tipo di utente.</p>}
         <label className="spunta">
           <input type="checkbox" checked={dati.attivo} onChange={(e) => cambia('attivo', e.target.checked)} disabled={sonoIo} />
           Attivo (può accedere ed essere scelto nelle note)

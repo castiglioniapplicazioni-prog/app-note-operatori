@@ -19,7 +19,7 @@ export interface VoceAllegato {
 
 interface Props {
   voci: VoceAllegato[]
-  onAggiungi: (file: FileDaCaricare[]) => Promise<void> | void
+  onAggiungi?: (file: FileDaCaricare[]) => Promise<void> | void // assente = sola lettura: niente pulsanti
   onRimuovi?: (chiave: string) => void // assente = non si può eliminare (né autore né admin)
   attesa?: string | null // es. "Caricamento foto…"
 }
@@ -66,7 +66,7 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
         const { foto, miniatura } = await preparaFoto(f)
         pronte.push({ tipo: 'foto', file: foto, miniatura, nome: (f as File).name || 'foto.jpg' })
       }
-      await onAggiungi(pronte)
+      await onAggiungi?.(pronte)
     } catch (err) {
       setErrore((err as Error).message)
     } finally {
@@ -77,7 +77,7 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
   async function audioScelti(file: FileList | null) {
     if (!file?.length) return
     setErrore(null)
-    await onAggiungi(Array.from(file).map((f) => ({ tipo: 'vocale' as const, file: f, nome: f.name || 'audio' })))
+    await onAggiungi?.(Array.from(file).map((f) => ({ tipo: 'vocale' as const, file: f, nome: f.name || 'audio' })))
   }
 
   async function avviaRegistrazione() {
@@ -102,7 +102,7 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
       const mime = (rec.mimeType || tipo || 'audio/webm').split(';')[0]
       const blob = new Blob(pezzi, { type: mime })
       const est = mime.includes('mp4') || mime.includes('aac') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm'
-      if (blob.size) onAggiungi([{ tipo: 'vocale', file: blob, nome: `vocale.${est}` }])
+      if (blob.size) onAggiungi?.([{ tipo: 'vocale', file: blob, nome: `vocale.${est}` }])
     }
     registratore.current = rec
     rec.start()
@@ -122,6 +122,7 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
     <>
       <div className="campo">
         <span className="etichetta">Vocale</span>
+        {onAggiungi && (
         <div className="pulsanti-allegati">
           {registrando ? (
             <button type="button" className="pulsante pericolo-pieno" onClick={fermaRegistrazione}>
@@ -136,7 +137,9 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
             <Icona nome="allega" /> Allega
           </button>
         </div>
+        )}
         <input ref={allegaAudio} type="file" accept="audio/*" multiple hidden onChange={(e) => { audioScelti(e.target.files); e.target.value = '' }} />
+        {!onAggiungi && !vocali.length && <p className="nota-campo">Nessun vocale.</p>}
         {vocali.length > 0 && (
           <ul className="elenco-vocali">
             {vocali.map((v) => (
@@ -155,6 +158,7 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
 
       <div className="campo">
         <span className="etichetta">Foto</span>
+        {onAggiungi && (
         <div className="pulsanti-allegati">
           <button type="button" className="pulsante" onClick={() => (fotocameraDisponibile() ? setFotocamera(true) : scatta.current?.click())} disabled={occupato}>
             <Icona nome="fotocamera" /> Scatta
@@ -163,8 +167,10 @@ export default function Allegati({ voci, onAggiungi, onRimuovi, attesa }: Props)
             <Icona nome="galleria" /> Galleria
           </button>
         </div>
+        )}
         <input ref={scatta} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { fotoScelte(e.target.files); e.target.value = '' }} />
         <input ref={galleria} type="file" accept="image/*" multiple hidden onChange={(e) => { fotoScelte(e.target.files); e.target.value = '' }} />
+        {!onAggiungi && !foto.length && <p className="nota-campo">Nessuna foto.</p>}
         {foto.length > 0 && (
           <div className="griglia-foto">
             {foto.map((f) => (

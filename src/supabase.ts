@@ -102,7 +102,7 @@ export async function caricaOperatori(): Promise<Operatore[]> {
   return data as Operatore[]
 }
 
-export type DatiOperatore = Pick<Operatore, 'nome' | 'codice' | 'email' | 'telefono' | 'is_admin' | 'attivo'>
+export type DatiOperatore = Pick<Operatore, 'nome' | 'codice' | 'email' | 'telefono' | 'is_admin' | 'sola_lettura' | 'attivo'>
 
 export async function salvaOperatore(dati: DatiOperatore, id?: string) {
   const riga = { ...dati, telefono: dati.telefono ? normalizzaTelefono(dati.telefono) : null }

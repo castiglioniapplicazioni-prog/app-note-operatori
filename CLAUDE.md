@@ -34,6 +34,9 @@ L'utente (Luca) è alle prime armi: spiega le modifiche in italiano, in modo sem
   commentano, aggiungono foto/vocali, cambiano azione, chiudono/riaprono. Solo autore (`created_by`
   = utente o `autore_id` = suo operatore) o admin modificano commessa/bancale/destinatario/testo ed
   eliminano nota, foto, vocali. In Archivio elimina solo l'admin. Liste: scrittura solo admin.
+- Tre tipi di utente: Operatore, Amministratore (`is_admin`) e **Sola lettura** (`sola_lettura`): vede tutto
+  (anche tutte le aperte) ma non crea, modifica, commenta, allega né elimina. Funzione SQL `puo_scrivere()`
+  nelle policy; `puoScrivere()` in `src/permessi.ts`. Un admin non può essere in sola lettura; non è scelto come destinatario.
 - Operatore della nota (`autore_id`) e dei commenti = utente collegato: non si sceglie, lo impone il database
   (non modificabile dopo la creazione). Presa in carico: solo il destinatario (azzerata se cambia).
 - Codice nota `N-AAAAMMGG-HHMMSS` (+ `-2`, `-3` se nello stesso secondo), data, `created_by`,

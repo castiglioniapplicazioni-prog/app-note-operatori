@@ -8,6 +8,7 @@ import Icona, { type NomeIcona } from './components/Icone'
 import NuovaNota from './components/NuovaNota'
 import PaginaListe from './components/PaginaListe'
 import { caricaAzioni, caricaNote, caricaOperatori, caricaProfilo, supabase, supabaseConfigurato } from './supabase'
+import { nomeRuolo, puoScrivere } from './permessi'
 import type { Liste, Nota, Operatore } from './types'
 
 const Archivio = lazy(() => import('./components/Archivio'))
@@ -153,7 +154,7 @@ function Principale({ profilo, email }: { profilo: Operatore; email: string }) {
             errore={errore}
             liste={liste}
             io={profilo}
-            soloMie={scheda === 'aperte'}
+            soloMie={scheda === 'aperte' && puoScrivere(profilo)} // chi è in sola lettura vede tutte le aperte
             onApri={(n) => setAperta(n.id)}
           />
         )}
@@ -163,9 +164,11 @@ function Principale({ profilo, email }: { profilo: Operatore; email: string }) {
         {SCHEDE.slice(0, 2).map((s) => (
           <PulsanteScheda key={s.id} scheda={s} attiva={scheda === s.id} onClick={() => vaiA(s.id)} />
         ))}
-        <button className="nuova-nota" onClick={() => liste && setNuova(true)} aria-label="Nuova nota">
-          <Icona nome="piu" dimensione={32} />
-        </button>
+        {puoScrivere(profilo) && (
+          <button className="nuova-nota" onClick={() => liste && setNuova(true)} aria-label="Nuova nota">
+            <Icona nome="piu" dimensione={32} />
+          </button>
+        )}
         {SCHEDE.slice(2).map((s) => (
           <PulsanteScheda key={s.id} scheda={s} attiva={scheda === s.id} onClick={() => vaiA(s.id)} />
         ))}
@@ -201,7 +204,7 @@ function Principale({ profilo, email }: { profilo: Operatore; email: string }) {
           <nav className="menu-laterale destra" onClick={(e) => e.stopPropagation()} aria-label="Menu">
             <div className="menu-utente">
               <strong>{profilo.nome}</strong>
-              <small>{profilo.is_admin ? 'Amministratore' : 'Operatore'}</small>
+              <small>{nomeRuolo(profilo)}</small>
             </div>
             <div className="menu-gruppo">
               <button className="menu-voce" onClick={() => { setMenu(false); setCambioPassword(true) }}>

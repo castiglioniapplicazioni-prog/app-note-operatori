@@ -34,10 +34,12 @@ verifica((await n('select count(*)::int c from azioni'))[0].c === 6, 'seed: 6 az
 verifica((await n('select count(*)::int c from operatori'))[0].c === 12, 'seed: 12 operatori')
 verifica((await n(`select is_admin from operatori where codice = 'Luca'`))[0].is_admin === true, 'seed: Luca è admin')
 
-// Utenti di prova: admin = Luca, op1 = Yari, op2 = Annalisa, op3 = Andrea (poi disattivato)
+// Utenti di prova: admin = Luca, op1 = Yari, op2 = Annalisa, op3 = Andrea (poi disattivato),
+// lett = William (poi in sola lettura)
 const U = { admin: 'a0000000-0000-4000-8000-000000000001', op1: 'a0000000-0000-4000-8000-000000000002',
-            op2: 'a0000000-0000-4000-8000-000000000003', op3: 'a0000000-0000-4000-8000-000000000004' }
-const CODICI = { admin: 'Luca', op1: 'Yari', op2: 'Annalisa', op3: 'Andrea' }
+            op2: 'a0000000-0000-4000-8000-000000000003', op3: 'a0000000-0000-4000-8000-000000000004',
+            lett: 'a0000000-0000-4000-8000-000000000005' }
+const CODICI = { admin: 'Luca', op1: 'Yari', op2: 'Annalisa', op3: 'Andrea', lett: 'William' }
 const O = {}
 for (const [i, k] of Object.keys(U).entries()) {
   await db.query(`update operatori set telefono = $1 where codice = $2`, [`+39 300 000 000${i + 1}`, CODICI[k]])
@@ -224,6 +226,40 @@ verifica(x.r?.rows[0]?.presa_in_carico === false && x.r.rows[0].presa_in_carico_
 x = await come('op1', `insert into note (autore_id, testo) values ($1, 'senza destinatario') returning id`, [O.op1])
 x = await come('op2', `update note set presa_in_carico = true where id = $1`, [x.r.rows[0].id])
 verifica(x.e?.includes('Solo il destinatario'), 'nota senza destinatario: nessuno la prende in carico')
+
+// --- utente in sola lettura (William): vede tutto, non scrive nulla
+x = await come('lett', `insert into note (autore_id, testo) values ($1, 'scritta prima della sola lettura') returning id`, [O.lett])
+const notaLett = x.r?.rows[0].id
+x = await come('admin', `update operatori set sola_lettura = true where id = $1 returning sola_lettura`, [O.lett])
+verifica(x.r?.rows[0]?.sola_lettura === true, 'admin mette un utente in sola lettura')
+x = await come('admin', `update operatori set is_admin = true where id = $1`, [O.lett])
+verifica(!!x.e, 'un admin non può essere in sola lettura')
+x = await come('lett', 'select count(*)::int c from note')
+verifica(x.r?.rows[0].c > 0, 'sola lettura: vede le note')
+x = await come('lett', 'select count(*)::int c from commenti')
+verifica(!x.e, 'sola lettura: vede i commenti')
+x = await come('lett', `select count(*)::int c from storage.objects`)
+verifica(!x.e, 'sola lettura: vede i file di foto e vocali')
+x = await come('lett', `insert into note (autore_id, testo) values ($1, 'non dovrei')`, [O.lett])
+verifica(!!x.e, 'sola lettura: NON crea note')
+x = await come('lett', `update note set azione_id = $2 where id = $1`, [notaPer.id, azione2])
+verifica(x.r?.affectedRows === 0, 'sola lettura: NON cambia l\'azione')
+x = await come('lett', `update note set chiusa = true where id = $1`, [notaPer.id])
+verifica(x.r?.affectedRows === 0, 'sola lettura: NON chiude le note')
+x = await come('lett', `update note set testo = 'cambiato' where id = $1`, [notaLett])
+verifica(x.r?.affectedRows === 0, 'sola lettura: NON modifica neanche le proprie note')
+x = await come('lett', `delete from note where id = $1`, [notaLett])
+verifica(x.r?.affectedRows === 0, 'sola lettura: NON elimina neanche le proprie note')
+x = await come('lett', `insert into commenti (nota_id, operatore_id, testo) values ($1, $2, 'ciao')`, [notaPer.id, O.lett])
+verifica(!!x.e, 'sola lettura: NON commenta')
+x = await come('lett', `insert into note_allegati (nota_id, tipo, storage_path) values ($1, 'foto', $2)`, [notaLett, `${notaLett}/z.jpg`])
+verifica(!!x.e, 'sola lettura: NON aggiunge foto/vocali')
+x = await come('lett', `insert into storage.objects (bucket_id, name) values ('note-allegati', $1)`, [`${notaLett}/z.jpg`])
+verifica(!!x.e, 'sola lettura: NON carica file')
+x = await come('lett', `update operatori set sola_lettura = false where id = $1`, [O.lett])
+verifica(x.r?.affectedRows === 0, 'sola lettura: NON si toglie la sola lettura da solo')
+x = await come('admin', `delete from note where id = $1`, [notaLett])
+verifica(x.r?.affectedRows === 1, 'admin elimina la nota di un utente in sola lettura')
 
 // --- operatore disattivato
 x = await come('admin', `update operatori set attivo = false where id = $1`, [O.op3])

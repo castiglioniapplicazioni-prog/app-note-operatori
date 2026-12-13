@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { dataBreve, dataOra } from '../format'
-import { puoModificare } from '../permessi'
+import { puoModificare, puoScrivere } from '../permessi'
 import { nomeOperatore } from '../ricerca'
 import {
   aggiornaNota,
@@ -73,6 +73,7 @@ export default function DettaglioNota({ notaId, io, liste, onChiudi, onCambiata,
 
   const n = nota
   const modificabile = puoModificare(n, io)
+  const scrittura = puoScrivere(io) // false = utente in sola lettura
   const azioniScelte = liste.azioni.filter((a) => a.attiva || a.id === n.azione_id)
   const destinatario = nomeOperatore(liste, n.destinatario_id)
 
@@ -187,6 +188,7 @@ export default function DettaglioNota({ notaId, io, liste, onChiudi, onCambiata,
           <label>
             Azione
             <select
+              disabled={!scrittura}
               value={n.azione_id ?? ''}
               onChange={(e) => esegui(() => aggiornaNota(n.id, { azione_id: e.target.value || null }), 'Azione aggiornata')}
             >
@@ -207,7 +209,7 @@ export default function DettaglioNota({ notaId, io, liste, onChiudi, onCambiata,
               url: link[a.storage_path],
               miniatura: a.tipo === 'foto' ? link[percorsoMiniatura(a.storage_path)] : undefined,
             }))}
-            onAggiungi={aggiungiAllegati}
+            onAggiungi={scrittura ? aggiungiAllegati : undefined}
             onRimuovi={modificabile ? chiediRimozione : undefined}
             attesa={attesa}
           />
@@ -220,17 +222,20 @@ export default function DettaglioNota({ notaId, io, liste, onChiudi, onCambiata,
           commenti={commenti}
           io={io}
           liste={liste}
+          scrittura={scrittura}
           onInviato={() => esegui(async () => {}, 'Commento inviato')}
         />
 
-        <StatoNota
+        {scrittura && <StatoNota
           key={`${n.chiusa}-${n.presa_in_carico}-${n.destinatario_id}`}
           nota={n}
           destinatario={destinatario}
           sonoDestinatario={Boolean(n.destinatario_id) && n.destinatario_id === io.id}
           onSalva={(campi, messaggio) => esegui(() => aggiornaNota(n.id, campi), messaggio)}
-        />
-        {!modificabile && (
+        />}
+        {!scrittura ? (
+          <p className="avviso">Sei in sola lettura: puoi vedere la nota ma non modificarla né commentarla.</p>
+        ) : !modificabile && (
           <p className="nota-campo centrata">
             Solo l'autore della nota o un admin può modificarne riferimenti e testo, eliminarla o eliminare foto e vocali.
           </p>
@@ -277,12 +282,14 @@ function Commenti({
   commenti,
   io,
   liste,
+  scrittura,
   onInviato,
 }: {
   nota: Nota
   commenti: Commento[]
   io: Operatore
   liste: Liste
+  scrittura: boolean
   onInviato: () => void
 }) {
   const [testo, setTesto] = useState('')
@@ -321,7 +328,7 @@ function Commenti({
           </li>
         ))}
       </ul>
-      <form className="modulo scheda nuovo-commento" onSubmit={invia}>
+      {scrittura && <form className="modulo scheda nuovo-commento" onSubmit={invia}>
         <p className="commento-autore">
           <Icona nome="persona" dimensione={16} /> Commento di <strong>{io.nome}</strong>
         </p>
@@ -330,7 +337,7 @@ function Commenti({
         <button className="pulsante primario" disabled={invio}>
           {invio ? 'Invio…' : 'Invia'}
         </button>
-      </form>
+      </form>}
     </section>
   )
 }
@@ -354,7 +361,7 @@ function ModificaNota({
   const [testo, setTesto] = useState(nota.testo ?? '')
   const [errore, setErrore] = useState<string | null>(null)
   const [attesa, setAttesa] = useState(false)
-  const operatori = liste.operatori.filter((o) => o.attivo || o.id === nota.destinatario_id)
+  const operatori = liste.operatori.filter((o) => (o.attivo && !o.sola_lettura) || o.id === nota.destinatario_id)
 
   async function salva(e: FormEvent) {
     e.preventDefault()

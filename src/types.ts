@@ -8,6 +8,7 @@ export interface Operatore {
   telefono: string | null
   auth_user_id: string | null
   is_admin: boolean
+  sola_lettura: boolean // vede tutto ma non crea, non modifica, non commenta
   attivo: boolean
   created_at: string
 }
